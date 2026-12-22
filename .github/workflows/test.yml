@@ -53,7 +53,7 @@ jobs:
           curl -fsSLO --retry 3 "$base/$NAME"
           curl -fsSL --retry 3 "$base/blender-${{ matrix.blender }}.sha256" | tr -d '\r' | grep " $NAME\$" | sha256sum -c -
           mkdir blender
-          if [[ $NAME == *.zip ]]; then unzip -q "$NAME" -d unpacked; mv unpacked/*/* blender/; else tar xf "$NAME" -C blender --strip-components=1; fi
+          if [[ $NAME == *.zip ]]; then 7z x -bso0 -bsp0 "$NAME" -ounpacked; mv unpacked/*/* blender/; else tar xf "$NAME" -C blender --strip-components=1; fi
           rm "$NAME"
       - name: Libraries Blender needs on a bare Linux
         if: runner.os == 'Linux'
