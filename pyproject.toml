@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "blender-shotcheck"
+description = "Finds shot problems in an animated Blender film from the scene data, without rendering it"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Shivam Raj" }]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "opencv-python-headless>=4.9"]
+dynamic = ["version"]
+keywords = ["blender", "animation", "camera", "linter", "agents"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Graphics :: 3D Modeling",
+  "Topic :: Multimedia :: Video",
+]
+
+[project.optional-dependencies]
+music = ["librosa>=0.10.2"]
+
+[project.scripts]
+blender-shotcheck = "shotcheck.cli:main"
+shotcheck = "shotcheck.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/tech-cosmos/blender-shotcheck"
+Issues = "https://github.com/tech-cosmos/blender-shotcheck/issues"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.hatch.version]
+path = "shotcheck/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["shotcheck"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["docs", ".github"]

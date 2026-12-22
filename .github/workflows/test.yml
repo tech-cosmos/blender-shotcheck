@@ -1,0 +1,76 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.14"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run --python ${{ matrix.python }} pytest -q
+
+  # Builds the bundled films in a real Blender, checks them and compares with what was planted.
+  films:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, blender: "4.5.18", dir: Blender4.5, file: linux-x64.tar.xz }
+          - { os: ubuntu-latest, blender: "5.2.6", dir: Blender5.2, file: linux-x64.tar.xz }
+          - { os: ubuntu-latest, blender: "5.3.1", dir: Blender5.3, file: linux-x64.tar.xz }
+          - { os: windows-latest, blender: "5.3.1", dir: Blender5.3, file: windows-x64.zip }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      NAME: blender-${{ matrix.blender }}-${{ matrix.file }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: blender
+          key: ${{ matrix.os }}-${{ matrix.blender }}
+      - name: Get Blender
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          base=https://mirrors.ocf.berkeley.edu/blender/release/${{ matrix.dir }}
+          curl -fsSLO --retry 3 "$base/$NAME"
+          curl -fsSL --retry 3 "$base/blender-${{ matrix.blender }}.sha256" | tr -d '\r' | grep " $NAME\$" | sha256sum -c -
+          mkdir blender
+          if [[ $NAME == *.zip ]]; then unzip -q "$NAME" -d unpacked; mv unpacked/*/* blender/; else tar xf "$NAME" -C blender --strip-components=1; fi
+          rm "$NAME"
+      - name: Libraries Blender needs on a bare Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 >/dev/null
+      - name: Find Blender
+        run: |
+          exe=$PWD/blender/blender
+          [[ $RUNNER_OS == Windows ]] && exe=$(cygpath -w "$exe.exe")
+          echo "BLENDER=$exe" >> "$GITHUB_ENV"
+      - run: uv run python bench/run_bench.py --build out
+      - name: The paper boat film, with and without its mistakes
+        run: |
+          mkdir -p out/boat
+          "$BLENDER" -b --factory-startup --python-exit-code 1 --python examples/paper_boat/build.py -- --out out/boat/boat.blend > /dev/null
+          "$BLENDER" -b --factory-startup --python-exit-code 1 --python examples/paper_boat/build.py -- --out out/boat/fixed.blend --fixed > /dev/null
+          uv run python bench/run_bench.py out/boat out/boat-results | tee out/boat.txt
+          grep -q "caught 7/7, cut errors 0 of 12 cuts, .* false flags 0" out/boat.txt
+          uv run shotcheck out/boat/fixed.blend --strict
