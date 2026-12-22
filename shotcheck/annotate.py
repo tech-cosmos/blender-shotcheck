@@ -18,7 +18,7 @@ for line in open(track):
         recs[r["f"]] = r
 rep = json.load(open(flags_path))
 flags = rep["flags"]
-cuts = {s["f0"] for s in rep["shots"]}
+cuts = {s["f0"] for s in rep["shots"][1:]}
 fps = rep["meta"]["fps"]
 tempo = rep.get("music", {}).get("tempo")
 
@@ -30,16 +30,18 @@ ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fm
                        "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "copy", "-shortest", out], stdin=subprocess.PIPE)
 colors = {"warn": (0, 120, 255), "info": (0, 220, 255)}
 hero_col = [(255, 200, 80), (80, 160, 255), (120, 255, 120), (255, 120, 255), (200, 200, 200)]
-N = max(recs)
+start = rep["meta"].get("start", rep["meta"]["f0"])      # the video's first frame
+every = rep["meta"].get("every") or 1
+N = max(max(recs) - start, 1)
 fh = oh - 120
-f = 0
+f = start - 1
 while True:
     ok, img = cap.read()
     if not ok:
         break
     f += 1
     frame = cv2.resize(img, (ow, fh))
-    r = recs.get(f, {})
+    r = recs.get(f) or next((recs[q] for q in range(f - 1, f - every, -1) if q in recs), {})   # --every N
     for i, (k, h) in enumerate(sorted(r.get("heroes", {}).items())):
         if "box" not in h or h.get("in_frame", 0) < 0.05:
             continue
@@ -67,13 +69,13 @@ while True:
         y += th + 20
     # timeline strip: cuts (white ticks), flags (coloured), playhead
     strip = np.full((120, ow, 3), 18, np.uint8)
-    x = lambda q: int((q - 1) / N * (ow - 1))
+    x = lambda q: int(min(1, max(0, (q - start) / N)) * (ow - 1))
     for c in cuts:
         cv2.line(strip, (x(c), 10), (x(c), 40), (200, 200, 200), 1)
     for fl in flags:
         cv2.rectangle(strip, (x(fl["f0"]), 50), (max(x(fl["f0"]) + 2, x(fl["f1"])), 80), colors.get(fl["sev"], (0, 120, 255)), -1)
     cv2.line(strip, (x(f), 0), (x(f), 119), (0, 0, 255), 2)
-    s = (f - 1) / fps
+    s = (f - start) / fps
     cv2.putText(strip, f"{int(s // 60)}:{s % 60:05.2f}  frame {f}   cuts (white)  flags: orange = warn, yellow = info"
                 + (f"   {tempo:.0f} BPM" if tempo else ""), (8, 110), 0, 0.65, (230, 230, 230), 2)
     ff.stdin.write(np.vstack([frame, strip]).tobytes())

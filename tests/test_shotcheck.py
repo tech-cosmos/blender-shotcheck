@@ -68,6 +68,19 @@ def test_every_reports_real_frames(tmp_path):
     assert rep["flags"][0]["msg"].startswith("shot lasts 8 frames (0.33 s)")
 
 
+def test_timecodes_count_from_the_films_first_frame(tmp_path):
+    """A film that starts at frame 1001, of which --frames checked only the part from 1049."""
+    track(tmp_path / "track.jsonl", shots=(2, 2.3, 4))
+    lines = [json.loads(x) for x in (tmp_path / "track.jsonl").read_text().splitlines()]
+    lines[0]["meta"].update(f0=1049, f1=1192, start=1001)
+    for r in lines[1:]:
+        r["f"] += 1048
+    (tmp_path / "track.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines))
+    subprocess.run([sys.executable, "-m", "shotcheck.analyze", str(tmp_path / "track.jsonl"), "--out", str(tmp_path)], check=True)
+    fl = json.loads((tmp_path / "flags.json").read_text())["flags"][0]
+    assert (fl["kind"], fl["f0"], fl["tc"]) == ("flash-shot", 1097, "0:04.00")
+
+
 @pytest.mark.parametrize("argv,says", [
     (["nope.blend"], "no such file"),
     (["{film}", "--frames", "9"], "not a range"),

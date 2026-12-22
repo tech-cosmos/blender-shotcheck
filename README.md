@@ -41,7 +41,7 @@ shotcheck FILM.blend [OUT_DIR] [options]
 | `--frames A-B` | Check only these frames. |
 | `--every N` | Check every Nth frame (faster, coarser). |
 | `--rays N` | Occlusion rays per subject per frame (default 24, 0 = off). |
-| `--video FILM.mp4` | A render of the film: adds a picture strip per flag, and the music rules. |
+| `--video FILM.mp4` | A render of the whole film: adds a picture strip per flag, and the music rules. |
 | `--annotate` | With `--video`: also write `annotated.mp4`, the render with boxes and flags drawn on it. |
 | `--audio SONG.wav` | Music for the music rules, if not in the video. |
 | `--bpm N` | The music's tempo, if you know it. |

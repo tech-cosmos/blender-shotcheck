@@ -202,6 +202,7 @@ for ob in bpy.data.objects:
             except (AttributeError, RuntimeError):   # linked, not editable
                 pass
 
+start = f0      # the film's first frame: timecodes, and the frames of a rendered video, count from here
 if args.frames:
     a, b = args.frames.split("-")
     f0, f1 = int(a), int(b)
@@ -384,7 +385,7 @@ def project(sc, cam_eval, pts):
 ortho_ref = {}
 warned_nocam = {}
 out = open(args.out, "w")
-out.write(json.dumps({"meta": {"film": bpy.path.basename(bpy.data.filepath), "fps": fps, "f0": f0, "f1": f1, "master": master.name if master else None,
+out.write(json.dumps({"meta": {"film": bpy.path.basename(bpy.data.filepath), "fps": fps, "start": start, "f0": f0, "f1": f1, "master": master.name if master else None,
                                "every": args.every, "rays": args.rays,
                                "strips": [{"scene": st.scene.name, "start": st.frame_final_start,
                                            "end": st.frame_final_end} for st in strips]}}) + "\n")

@@ -86,7 +86,7 @@ def parser():
     ap.add_argument("--every", metavar="N", type=at_least(1), default=1, help="check every Nth frame (faster, coarser)")
     ap.add_argument("--rays", metavar="N", type=at_least(0), default=24,
                     help="rays per subject per frame for the blocked rule (default 24, 0 = off)")
-    ap.add_argument("--video", metavar="MP4", help="a render of the film: adds a picture strip per flag and the music rules")
+    ap.add_argument("--video", metavar="MP4", help="a render of the whole film: adds a picture strip per flag and the music rules")
     ap.add_argument("--annotate", action="store_true", help="with --video, also write annotated.mp4 with the boxes and flags")
     ap.add_argument("--audio", metavar="FILE", help="the film's music, if it is not in the video")
     ap.add_argument("--bpm", metavar="N", type=float, help="the music's tempo, if you know it")

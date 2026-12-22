@@ -53,6 +53,7 @@ for line in open(args.track):
     else:
         recs.append(r)
 fps = meta["fps"]
+START = meta.get("start", meta["f0"])   # the film's first frame, which --frames does not change
 step = int(meta.get("every") or 1)      # --every N: the track holds every Nth frame
 rate = fps / step                       # samples a second: speeds and durations below count samples
 HALF = max(2, round(rate * 0.5))        # half a second, in samples
@@ -73,7 +74,7 @@ def nfr(samples):
 
 
 def tc(f):
-    s = (f - meta["f0"]) / fps
+    s = (f - START) / fps
     return f"{int(s // 60)}:{s % 60:05.2f}"
 
 
@@ -470,7 +471,7 @@ if src:
         y, sr = librosa.load(wav, sr=22050)
     hop = 512
     env = librosa.onset.onset_strength(y=y, sr=sr, hop_length=hop)
-    onset_f = librosa.onset.onset_detect(onset_envelope=env, sr=sr, hop_length=hop, units="time") * fps + meta["f0"]
+    onset_f = librosa.onset.onset_detect(onset_envelope=env, sr=sr, hop_length=hop, units="time") * fps + START
     t_est = float(np.atleast_1d(librosa.feature.tempo(onset_envelope=env, sr=sr, hop_length=hop))[0])
     # Beat trackers often lock onto 2/3, 1/2 or 2x the real tempo. Fit a constant beat grid for each
     # candidate and keep the one whose grid lands on the strongest onsets.
@@ -491,7 +492,7 @@ if src:
     _, tempo, ph = best
     P = 60 / tempo * sr / hop
     grid = (ph + np.arange(0, (len(env) - 1) / P) * P) * hop / sr
-    beat_f = grid * fps + meta["f0"]
+    beat_f = grid * fps + START
     music["tempo"] = float(tempo)
     music["tempo_librosa"] = t_est
     cut_frames = [F[i] for i in cut_idx[1:]]
@@ -512,7 +513,7 @@ if src:
     music["chance_on_beat"] = min(1.0, 5 / beat_period)
     # does the picture follow the music at all? onset strength at cuts vs everywhere
     env_t = librosa.frames_to_time(np.arange(len(env)), sr=sr, hop_length=hop)
-    at = lambda fr_: float(np.interp((fr_ - meta["f0"]) / fps, env_t, env))
+    at = lambda fr_: float(np.interp((fr_ - START) / fps, env_t, env))
     music["onset_at_cuts_vs_mean"] = float(np.mean([at(cf) for cf in cut_frames]) / env.mean()) if cut_frames else None
     # strong hits: biggest rises in loudness over half a second
     rms = librosa.feature.rms(y=y, hop_length=hop)[0]
@@ -533,10 +534,12 @@ if src:
     # big picture change: cut, or main subject size change > 30% within 6 frames
     music["hits"] = []
     for th in sorted(hits):
-        hf = th * fps + meta["f0"]
+        hf = th * fps + START
         # snap to the nearest onset
         if len(onset_f):
             hf = onset_f[np.argmin(np.abs(onset_f - hf))]
+        if not F[0] <= hf <= F[-1]:     # --frames: the music goes on outside the part that was checked
+            continue
         nearest_cut = min((abs(cf - hf) for cf in cut_frames), default=999)
         i = int(np.clip(np.searchsorted(F, hf), 0, N - 1))
         change = 0.0
@@ -560,7 +563,7 @@ json.dump(dict(meta=meta, shots=[dict(f0=int(F[s]), f1=int(F[e - 1]), tc=tc(F[s]
                flags=flags, music=music), open(os.path.join(args.out, "flags.json"), "w"), indent=1)
 
 lines = [f"# Shot check: {meta.get('film') or os.path.basename(args.track)}", "",
-         f"{N} frames checked{f' (every {step})' if step > 1 else ''}, {len(shots)} shots ({sum(1 for i in cut_idx[1:] if cut_why[i] == 'scene')} scene changes, {sum(1 for i in cut_idx[1:] if cut_why[i] == 'camera switch')} camera switches, "
+         f"{N} frames checked{f' (every {step})' if step > 1 else ''}, {len(shots)} shot{'' if len(shots) == 1 else 's'} ({sum(1 for i in cut_idx[1:] if cut_why[i] == 'scene')} scene changes, {sum(1 for i in cut_idx[1:] if cut_why[i] == 'camera switch')} camera switches, "
          f"{sum(1 for i in cut_idx[1:] if cut_why[i] == 'camera jump')} jumps of one camera), {len(flags)} flags.", ""]
 if music:
     lines += [f"Music: {music['tempo']:.1f} BPM (librosa said {music['tempo_librosa']:.1f}); {music['cuts_on_beat']}/{music['cuts']} cuts within 2 frames of a beat (chance {music['chance_on_beat']:.0%}); onset strength at cuts {music['onset_at_cuts_vs_mean']:.2f}x the track average.", ""]
@@ -576,7 +579,7 @@ open(os.path.join(args.out, "report.md"), "w").write("\n".join(lines) + "\n")
 warns = [fl for fl in flags if fl["sev"] == "warn"]
 infos = [fl for fl in flags if fl["sev"] != "warn"]
 print(lines[2].rsplit(", ", 1)[0] + ".")
-for title, fls in (("warnings", warns), ("worth a look", infos)):
+for title, fls in ((f"warning{'' if len(warns) == 1 else 's'}", warns), ("worth a look", infos)):
     print(f"\n{len(fls)} {title}" + (":" if fls else ""))
     for fl in fls:
         print(f"  {fl['tc']}  f{fl['f0']}-{fl['f1']}  {fl['kind']}: {fl['msg']}")
@@ -589,7 +592,7 @@ if args.video and not args.no_sheets:
     want = set()
     for fl in flags:
         want |= {fl["f0"] - 2, fl["f0"], (fl["f0"] + fl["f1"]) // 2, fl["f1"], fl["f1"] + 2}
-    want = {f - meta["f0"] for f in want if f >= meta["f0"]}
+    want = {f - START for f in want if f >= START}
     got, cap, n_ = {}, cv2.VideoCapture(args.video), 0
     while want and n_ <= max(want):
         ok, img = cap.read()
@@ -605,7 +608,7 @@ if args.video and not args.no_sheets:
         picks = sorted({a0 - 2, a0, (a0 + a1) // 2, a1, a1 + 2})
         tiles = []
         for f in picks:
-            img = got.get(f - meta["f0"])
+            img = got.get(f - START)
             if img is None:
                 continue
             img = img.copy()
