@@ -20,10 +20,10 @@ film (5,040 frames) took about 4 minutes on a laptop.
 You need Blender 4.5 LTS or newer and [uv](https://docs.astral.sh/uv/) (or pip).
 
 ```sh
-uvx --from git+https://github.com/tech-cosmos/blender-shotcheck shotcheck my_film.blend
+uvx blender-shotcheck my_film.blend
 ```
 
-Or install it with `uv tool install git+https://github.com/tech-cosmos/blender-shotcheck`, and run `shotcheck my_film.blend`.
+Or install it with `uv tool install blender-shotcheck`, and run `shotcheck my_film.blend`.
 
 It finds Blender on your `PATH` or in the usual place; otherwise set `BLENDER=/path/to/blender`. `--video` and
 `--audio` also need ffmpeg.
@@ -49,7 +49,7 @@ shotcheck FILM.blend [OUT_DIR] [options]
 | `--strict` | Exit with status 1 if there are warnings, for scripts and CI. |
 
 The music rules need librosa: install
-`"blender-shotcheck[music] @ git+https://github.com/tech-cosmos/blender-shotcheck"` instead.
+`"blender-shotcheck[music]"` instead.
 
 Blender runs with `--factory-startup` and with scripts inside the file turned off, so your add-ons stay off too. If
 the film needs your add-ons and settings, set `SHOTCHECK_ADDONS=1`.

@@ -1,4 +1,4 @@
-# Uploads the tagged version to PyPI (trusted publishing, no token): gh workflow run release.yml --ref v0.1.0
+# Uploads the tagged version to PyPI (trusted publishing, no token): gh workflow run release.yml --ref v0.1.1
 name: release
 on:
   workflow_dispatch:
