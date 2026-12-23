@@ -2,9 +2,9 @@
 
 Finds shot problems in an animated Blender film from the scene data, without rendering it.
 
-[![the paper boat film with a camera jerk, a size pop and a blocked shot being flagged](https://raw.githubusercontent.com/tech-cosmos/blender-shotcheck/main/docs/preview.webp)](https://github.com/tech-cosmos/blender-shotcheck/blob/main/docs/film.mp4)
+[![the paper boat film with a camera jerk, a size pop and a blocked shot being flagged](https://raw.githubusercontent.com/tech-cosmos/blender-shotcheck/main/docs/preview.webp)](https://tech-cosmos.github.io/blender-shotcheck/)
 
-[Watch the 52-second film](https://github.com/tech-cosmos/blender-shotcheck/blob/main/docs/film.mp4). The boat, the
+[Watch the 52-second film](https://tech-cosmos.github.io/blender-shotcheck/). The boat, the
 moon and the mistakes are all made by [one script in this repo](https://github.com/tech-cosmos/blender-shotcheck/blob/main/examples/paper_boat/build.py), so you can run the
 same check yourself.
 
