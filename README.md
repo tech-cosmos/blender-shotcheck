@@ -112,7 +112,8 @@ what that run found. The first run is the honest one; the second shows what was 
 The second numbers were all measured again on version 0.1.0.
 
 It was also run on 12 public files from Blender's demo files and Blender Studio. None has planted mistakes,
-so these runs test false alarms, cut finding and crashes. On the first run, one grease-pencil film
+so these runs test false alarms, cut finding and crashes. (They were run
+just before 0.1.0 and not again since.) On the first run, one grease-pencil film
 (Cowboi) showed 41 cuts that were really a zoom, plus 51 false warnings. The other files added 10 more
 false warnings, and Sintel and Charge got boxes on the wrong objects. After the fixes:
 
