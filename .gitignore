@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .venv/
 dist/
+out/
 *.blend
 *.blend1
 *-shotcheck/
